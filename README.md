@@ -1,13 +1,16 @@
 # 📘 13rooms – Raum- und Buchungsmanagement
 
-Dieses Projekt stellt ein vollständiges **Raum- und Buchungssystem** bereit.
-
 Alle Bestandteile des Projekts werden mit **Docker-Compose** gestartet und automatisch mit allen Tabellen, Beziehungen und Beispieldaten initialisiert.
 
 Die Datenbank wird in **MySQL** realisiert
 Ein **Adminer**-Container ermöglicht eine einfache Weboberfläche zur Verwaltung der Datenbank.
 
 Benötigt werden eine Internetverbindung und [Docker](https://docs.docker.com/get-started/get-docker/).
+
+## Eingesetzte Technologien
+
+* [MySQL](https://hub.docker.com/_/mysql)
+* [Adminer](https://hub.docker.com/_/adminer/)
 
 ## ⚙️ 1. Installation & Start
 
@@ -16,42 +19,45 @@ git clone https://gitlab.lrz.de/luca.ernemann/raumbuchung.git
 cd raumbuchung
 ```
 
-### 2. 🌍 Umgebungsvariablen anpassen
+## 2. 🌍 Umgebungsvariablen anpassen
 
 Bearbeite alle `env`-Dateien bevor du sie in der Produktion einsetzt
 
-### 3. 💻 Container starten
+## 3. 💻 Container starten
 
 ```bash
 docker compose up -d
 ```
 
-### 4. 📋 Prüfen, ob alles läuft
+## 4. 📋 Prüfen, ob alles läuft
 
 ```bash
 docker ps
 ```
 
-MySQL läuft auf Port  **3306** , Adminer auf  **8080** .
+* MySQL läuft auf Port  **3306**
+* Adminer auf  **8080**
 
 ---
 
-## 🌐 Datenbank-Zugriff über Adminer
+## Beschreibung der einzelnen Services
+
+### 🌐 Datenbank-Zugriff über Adminer
 
 1. Öffne [http://localhost:8080](http://localhost:8080)
 2. Logge dich mit den Login-Daten aus db/env an
 
 ---
 
-## 🗄️ Backup & Restore
+### 🗄️ Backup & Restore
 
-### Backup erstellen:
+#### Backup erstellen:
 
 ```bash
-docker exec 13rooms-db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' > backup.sql
+docker exec -i 13rooms-db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' > backup.sql
 ```
 
-### Backup wiederherstellen:
+#### Backup wiederherstellen:
 
 ```bash
 docker exec -i 13rooms-db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < backup.sql
@@ -59,7 +65,7 @@ docker exec -i 13rooms-db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_D
 
 ---
 
-## 🧩 Tabellenübersicht für die Datenbank
+### 🧩 Tabellenübersicht für die Datenbank
 
 | Tabelle                    | Zweck                                                |
 | -------------------------- | ---------------------------------------------------- |
