@@ -1,6 +1,6 @@
-# 📘 Booking Database – Raum- und Buchungsmanagement (MySQL + Docker)
+# 📘 13rooms – Raum- und Buchungsmanagement
 
-Dieses Projekt stellt ein vollständiges MySQL-Datenbankschema für ein **Raum- und Buchungssystem** bereit.  
+Dieses Projekt stellt ein vollständiges **Raum- und Buchungssystem** bereit.  
 
 Alle Bestandteile des Projekts werden mit **Docker-Compose** gestartet und automatisch mit allen Tabellen, Beziehungen und Beispieldaten initialisiert.
 
@@ -17,7 +17,7 @@ cd raumbuchung
 
 ### 2. 🌍 Umgebungsvariablen anpassen
 
-Bearbeite `.env`:
+Bearbeite alle `env`-Dateien:
 
 ```env
 MYSQL_ROOT_PASSWORD=change_me_now
