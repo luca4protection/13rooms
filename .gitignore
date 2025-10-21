@@ -1,0 +1,19 @@
+# macOS System Files
+.DS_Store
+.DS_Store?
+
+# macOS metadata
+.AppleDouble
+.LSOverride
+
+# Icon files on macOS
+Icon
+
+# Thumbnails
+._*
+
+# Files that might appear in directories
+.Trashes
+ehthumbs.db
+Thumbs.db
+

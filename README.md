@@ -1,6 +1,6 @@
 # 📘 13rooms – Raum- und Buchungsmanagement
 
-Dieses Projekt stellt ein vollständiges **Raum- und Buchungssystem** bereit.  
+Dieses Projekt stellt ein vollständiges **Raum- und Buchungssystem** bereit.
 
 Alle Bestandteile des Projekts werden mit **Docker-Compose** gestartet und automatisch mit allen Tabellen, Beziehungen und Beispieldaten initialisiert.
 
@@ -10,6 +10,7 @@ Ein **Adminer**-Container ermöglicht eine einfache Weboberfläche zur Verwaltun
 Benötigt werden eine Internetverbindung und [Docker](https://docs.docker.com/get-started/get-docker/).
 
 ## ⚙️ 1. Installation & Start
+
 ```bash
 git clone https://gitlab.lrz.de/luca.ernemann/raumbuchung.git
 cd raumbuchung
@@ -47,13 +48,13 @@ MySQL läuft auf Port  **3306** , Adminer auf  **8080** .
 ### Backup erstellen:
 
 ```bash
-docker exec booking-db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' > backup.sql
+docker exec 13rooms-db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' > backup.sql
 ```
 
 ### Backup wiederherstellen:
 
 ```bash
-docker exec -i booking-db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < backup.sql
+docker exec -i 13rooms-db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < backup.sql
 ```
 
 ---
