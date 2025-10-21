@@ -2,7 +2,7 @@
 
 Alle Bestandteile des Projekts werden mit **Docker-Compose** gestartet und automatisch mit allen Tabellen, Beziehungen und Beispieldaten initialisiert.
 
-Die Datenbank wird in **MySQL** realisiert
+Die Datenbank wird in **MySQL** realisiert.
 Ein **Adminer**-Container ermöglicht eine einfache Weboberfläche zur Verwaltung der Datenbank.
 
 Benötigt werden eine Internetverbindung und [Docker](https://docs.docker.com/get-started/get-docker/).
