@@ -17,15 +17,7 @@ cd raumbuchung
 
 ### 2. 🌍 Umgebungsvariablen anpassen
 
-Bearbeite alle `env`-Dateien:
-
-```env
-MYSQL_ROOT_PASSWORD=change_me_now
-MYSQL_DATABASE=booking
-MYSQL_USER=booking_user
-MYSQL_PASSWORD=change_me_too
-TZ=Europe/Berlin
-```
+Bearbeite alle `env`-Dateien bevor du sie in der Produktion einsetzt
 
 ### 3. 💻 Container starten
 
