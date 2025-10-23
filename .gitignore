@@ -17,3 +17,6 @@ Icon
 ehthumbs.db
 Thumbs.db
 
+# .env-Files should not be uploaded
+.env
+
