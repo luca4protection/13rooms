@@ -81,20 +81,6 @@ docker exec -i 13rooms-db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_D
 
 ---
 
-### 🧩 Tabellenübersicht für die Datenbank
-
-| Tabelle                    | Zweck                                                |
-| -------------------------- | ---------------------------------------------------- |
-| `user`                   | Nutzerverwaltung                                     |
-| `room`                   | Räume mit Kapazitäten                              |
-| `booking_status`         | Statusdefinitionen (requested, confirmed, cancelled) |
-| `booking`                | Haupttabelle für Buchungen                          |
-| `booking_participant`    | Teilnehmer einer Buchung                             |
-| `recurring_booking`      | Wiederkehrende Termine                               |
-| `booking_status_history` | Historie von Statusänderungen (optional)            |
-
----
-
 ## 🔒 Sicherheit
 
 * **Ändere alle Passwörter in `env`-Dateien** vor dem ersten Start.
