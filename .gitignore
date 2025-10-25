@@ -20,3 +20,8 @@ Thumbs.db
 # .env-Files should not be uploaded
 .env
 
+#Docker
+.dockerignore
+
+#Angular
+.angular

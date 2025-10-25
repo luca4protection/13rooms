@@ -1,0 +1,194 @@
+<form class="booking-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+  <!-- Conflict Warning (Full Width) -->
+  @if (bookingConflict(); as conflict) {
+    <div class="booking-form__conflict-warning">
+      <mat-icon>warning</mat-icon>
+      <span>
+        Dieser Zeitraum ist bereits gebucht von {{ conflict.name }} ({{ formatTime(conflict.start_time) }} - {{ formatTime(conflict.end_time) }} Uhr).
+        @if (availabilityCountdown(); as countdown) {
+          {{ countdown }}
+        }
+      </span>
+    </div>
+  }
+
+  <!-- Booking Timeline (Full Width) - Visual timeline showing current and upcoming bookings -->
+  @if (liveStatus().type === 'currently-booked' && liveStatus().timelineSegments) {
+    <div class="booking-timeline">
+      <!-- Header -->
+      <div class="booking-timeline__header">
+        <mat-icon class="booking-timeline__icon">schedule</mat-icon>
+        <div class="booking-timeline__title">
+          Raum aktuell belegt bis {{ liveStatus().blockEndTime | date:'HH:mm' }} Uhr
+        </div>
+      </div>
+
+      <!-- Segmented Timeline Bar -->
+      <div class="booking-timeline__bar">
+        @for (segment of liveStatus().timelineSegments; track segment.booker + segment.startTime; let i = $index) {
+          <div
+            class="booking-timeline__segment"
+            [class.booking-timeline__segment--active]="i === liveStatus().currentSegmentIndex"
+            [style.flex-grow]="segment.widthPercent">
+
+            <!-- Segment Label -->
+            <span class="booking-timeline__segment-label">{{ segment.booker }}</span>
+
+            <!-- Progress Fill (only for active segment) -->
+            @if (i === liveStatus().currentSegmentIndex) {
+              <div
+                class="booking-timeline__progress"
+                [style.width.%]="liveStatus().currentSegmentProgress">
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Countdown for Current Meeting -->
+      @if (shouldShowCountdown()) {
+        <div class="booking-timeline__countdown">
+          <mat-icon class="countdown-icon">timer</mat-icon>
+          <span class="countdown-text">
+            {{ getCurrentSegmentBooker() }}'s Meeting endet in: {{ countdownText() }}
+          </span>
+        </div>
+      }
+
+      <!-- Next Booking Info -->
+      @if (liveStatus().nextBooker) {
+        <div class="booking-timeline__next">
+          <mat-icon class="next-icon">arrow_forward</mat-icon>
+          <span>Nächste Buchung: {{ liveStatus().nextBooker }} um {{ liveStatus().nextBookingStartTime | date:'HH:mm' }} Uhr</span>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Two-Column Layout -->
+  <div class="booking-form__columns">
+
+    <!-- LEFT COLUMN: Was & Wann? -->
+    <section class="booking-form__column booking-form__column--left">
+      <h3 class="booking-form__section-title">
+        <mat-icon>event</mat-icon>
+        Was & Wann?
+      </h3>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Raum</mat-label>
+        <mat-select formControlName="roomId" required>
+          @for (room of rooms(); track room.id) {
+            <mat-option [value]="room.id">
+              {{ room.name }} · {{ room.capacity }} Personen
+            </mat-option>
+          }
+        </mat-select>
+        <mat-error>Bitte wählen Sie einen Raum.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Datum</mat-label>
+        <input matInput [matDatepicker]="picker" formControlName="date" required />
+        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker #picker></mat-datepicker>
+        <mat-error>Bitte wählen Sie ein Datum.</mat-error>
+      </mat-form-field>
+
+      <div class="booking-form__time-fields">
+        <mat-form-field appearance="outline">
+          <mat-label>Beginn</mat-label>
+          <input matInput type="time" formControlName="startTime" required />
+          <mat-hint>Automatisch vorausgewählt</mat-hint>
+          <mat-error>Bitte wählen Sie eine Startzeit.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Ende</mat-label>
+          <input matInput type="time" formControlName="endTime" required />
+          <mat-hint>Automatisch vorgeschlagen</mat-hint>
+          @if (form.get('endTime')?.hasError('required')) {
+            <mat-error>
+              Bitte wählen Sie eine Endzeit.
+            </mat-error>
+          }
+          @if (form.hasError('invalidTimeRange')) {
+            <mat-error>
+              Die Endzeit muss nach der Startzeit liegen.
+            </mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <!-- Loading indicator -->
+      @if (isLoadingSlots()) {
+        <div class="booking-form__loading">
+          <mat-spinner diameter="24"></mat-spinner>
+          <span>Suche nach verfügbaren Slots...</span>
+        </div>
+      }
+
+      <!-- Suggestion Chips: Proactive time slot suggestions -->
+      @if (!isLoadingSlots() && suggestedSlots().length > 0) {
+        <div class="booking-form__suggestions">
+          <span class="booking-form__suggestions-label">Verfügbare Slots:</span>
+          <mat-chip-set aria-label="Available time slots">
+            @for (slot of suggestedSlots(); track slot.startTime; let i = $index) {
+              <mat-chip-option
+                [selected]="selectedSlotIndex() === i"
+                (click)="selectSlot(i)"
+                [class.booking-form__chip--selected]="selectedSlotIndex() === i">
+                {{ slot.startTime }} Uhr
+              </mat-chip-option>
+            }
+          </mat-chip-set>
+        </div>
+      }
+
+      <!-- Empty state message when no slots available -->
+      @if (!isLoadingSlots() && form.get('roomId')?.value && form.get('date')?.value && suggestedSlots().length === 0) {
+        <div class="booking-form__no-slots">
+          <mat-icon>event_busy</mat-icon>
+          <span>Keine freien Slots für diesen Tag verfügbar.</span>
+        </div>
+      }
+    </section>
+
+    <!-- RIGHT COLUMN: Wer & Warum? -->
+    <section class="booking-form__column booking-form__column--right">
+      <h3 class="booking-form__section-title">
+        <mat-icon>person</mat-icon>
+        Wer & Warum?
+      </h3>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Ihr Name</mat-label>
+        <input matInput formControlName="name" required #nameInput />
+        <mat-error>Bitte geben Sie Ihren Namen ein.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="booking-form__comment-field">
+        <mat-label>Kommentar (optional)</mat-label>
+        <textarea matInput rows="6" formControlName="comment"
+                  placeholder="z.B. Team-Meeting, Workshop, etc."></textarea>
+        <mat-hint>Optional: Zweck der Buchung</mat-hint>
+      </mat-form-field>
+    </section>
+  </div>
+
+  <!-- Actions (Bottom Right) -->
+  <div class="booking-form__actions">
+    <button mat-stroked-button type="button" (click)="onReset()" [disabled]="isSubmitting()">
+      <mat-icon>refresh</mat-icon>
+      Zurücksetzen
+    </button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="isSubmitDisabled()">
+      @if (isSubmitting()) {
+        <mat-spinner diameter="20"></mat-spinner>
+      } @else {
+        <mat-icon>event_available</mat-icon>
+      }
+      {{ isSubmitting() ? 'Wird gespeichert...' : 'Buchung speichern' }}
+    </button>
+  </div>
+</form>

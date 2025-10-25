@@ -29,5 +29,43 @@ services:
       db:
         condition: service_healthy
 
+  ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    container_name: 13rooms-ui
+    restart: unless-stopped
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./ui:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - API_URL=http://localhost:3000
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: 13rooms-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - DB_HOST=db
+      - DB_USER=13admin
+      - DB_PASSWORD=admin13
+      - DB_NAME=13rooms
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db-data:
