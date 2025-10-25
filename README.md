@@ -1,3 +1,5 @@
+![image](img/logo.png)
+
 # 📘 13rooms – Raum- und Buchungsmanagement
 
 Alle Bestandteile des Projekts werden mit **Docker-Compose** gestartet und automatisch mit allen Tabellen, Beziehungen und Beispieldaten initialisiert.
