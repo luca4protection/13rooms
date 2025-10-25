@@ -57,12 +57,14 @@ services:
     volumes:
       - ./api:/app
       - /app/node_modules
-    environment:
-      - NODE_ENV=development
-      - DB_HOST=db
-      - DB_USER=13admin
-      - DB_PASSWORD=admin13
-      - DB_NAME=13rooms
+    env_file:
+    - db/env                    # gibt MYSQL_* im Container frei
+    environment:                  # mappe auf die erwarteten DB_* Namen
+      NODE_ENV: development
+      DB_HOST: db
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_NAME: ${MYSQL_DATABASE}
     depends_on:
       db:
         condition: service_healthy
