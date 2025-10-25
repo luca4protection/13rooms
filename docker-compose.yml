@@ -58,13 +58,9 @@ services:
       - ./api:/app
       - /app/node_modules
     env_file:
-    - db/env                    # gibt MYSQL_* im Container frei
+    - ./api/env                    # gibt MYSQL_* im Container frei
     environment:                  # mappe auf die erwarteten DB_* Namen
       NODE_ENV: development
-      DB_HOST: db
-      DB_USER: ${MYSQL_USER}
-      DB_PASSWORD: ${MYSQL_PASSWORD}
-      DB_NAME: ${MYSQL_DATABASE}
     depends_on:
       db:
         condition: service_healthy
