@@ -4,6 +4,8 @@
 
 Alle Bestandteile des Projekts werden mit **Docker-Compose** gestartet und automatisch mit allen Tabellen, Beziehungen und Beispieldaten initialisiert.
 
+Das Webfrontend wurde mti **Angular** geschrieben und das Backend ist ein **NodeJS** Server.
+
 Die Datenbank wird in **MySQL** realisiert.
 Ein **Adminer**-Container ermöglicht eine einfache Weboberfläche zur Verwaltung der Datenbank.
 
@@ -11,11 +13,11 @@ Benötigt werden eine Internetverbindung und [Docker](https://docs.docker.com/ge
 
 ## Eingesetzte Technologien
 
-* Angular
+* [Angular](https://angular.dev/)
   * HTML/CSS
 * [MySQL](https://hub.docker.com/_/mysql)
-* NodeJS
-  * Express 5
+* [Node](https://hub.docker.com/_/node)
+  * [Express](https://expressjs.com/)
 * [Adminer](https://hub.docker.com/_/adminer/)
 
 ## ⚙️ 1. Installation & Start
