@@ -9,7 +9,11 @@ Benötigt werden eine Internetverbindung und [Docker](https://docs.docker.com/ge
 
 ## Eingesetzte Technologien
 
+* Angular
+  * HTML/CSS
 * [MySQL](https://hub.docker.com/_/mysql)
+* NodeJS
+  * Express 5
 * [Adminer](https://hub.docker.com/_/adminer/)
 
 ## ⚙️ 1. Installation & Start
@@ -35,12 +39,20 @@ docker compose up -d
 docker ps
 ```
 
-* MySQL läuft auf Port  **3306**
+* Das Angular Frontend wird auf Port **80** exposed
+* Der NodeJS Backend-Server läuft auf Port **3000**
+* MySQL läuft auf Port **3306**
 * Adminer auf  **8080**
 
 ---
 
 ## Beschreibung der einzelnen Services
+
+### Zugriff auf die Weboberfläche
+
+Öffne [http://localhost:80](http://localhost:80)
+
+---
 
 ### 🌐 Datenbank-Zugriff über Adminer
 

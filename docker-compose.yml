@@ -36,7 +36,7 @@ services:
     container_name: 13rooms-ui
     restart: unless-stopped
     ports:
-      - "4200:4200"
+      - "80:4200"
     volumes:
       - ./ui:/app
       - /app/node_modules
