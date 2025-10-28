@@ -91,12 +91,6 @@ docker exec -i 13rooms-db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_D
 
 ## 🧰 Nützliche Docker-Kommandos
 
-Container stoppen:
-
-```bash
-docker compose down
-```
-
 Container neu starten (mit Daten behalten):
 
 ```bash
