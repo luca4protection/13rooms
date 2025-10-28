@@ -1,24 +1,43 @@
-# Backend Dockerfile for 13Rooms Express/Node.js API
-# This creates a development container with live-reload capabilities
+FROM node:20-alpine AS development
 
-FROM node:20-alpine
+RUN apk add --no-cache wget
 
-# Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+COPY package.json package-lock.json ./
 
-# Install dependencies
-RUN npm install
+RUN npm install --verbose
 
-# Copy the rest of the application code
-# Note: In docker-compose, this will be overridden by volume mount for live reload
 COPY . .
 
-# Expose API server port
+# Compile TypeScript to JavaScript
+RUN npm run build
+
 EXPOSE 3000
 
-# Start the development server with nodemon for auto-restart
-# If package.json has a 'start' script, it will be used
-CMD ["npm", "start"]
+# Run the compiled JavaScript from dist folder
+CMD ["node", "dist/server.js"]
+
+FROM node:20-alpine AS production
+
+RUN apk add --no-cache wget
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+
+# Install ALL dependencies first (including devDependencies for TypeScript compiler)
+RUN npm install --verbose
+
+COPY . .
+
+# Compile TypeScript to JavaScript
+RUN npm run build
+
+# Remove devDependencies after build to reduce image size
+RUN npm prune --omit=dev
+
+EXPOSE 3000
+
+# Run the compiled JavaScript from dist folder
+CMD ["node", "dist/server.js"]

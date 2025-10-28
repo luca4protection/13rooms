@@ -6,7 +6,9 @@ USE `13rooms`;
 CREATE TABLE `user` (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
+  given_name VARCHAR(100),
   email VARCHAR(100) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
   phone VARCHAR(50),
   role VARCHAR(50) DEFAULT 'guest',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
