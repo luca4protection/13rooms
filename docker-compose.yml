@@ -56,12 +56,26 @@ services:
     ports:
       - "3000:3000"
     volumes:
+      # Mount local code for live reload
       - ./api:/app
+      # Prevent node_modules from being overridden
       - /app/node_modules
+      # Prevent the compiled dist folder from being overridden by the local mount
+      - /app/dist
     env_file:
     - ./api/env                    # gibt MYSQL_* im Container frei
     environment:                  # mappe auf die erwarteten DB_* Namen
       NODE_ENV: development
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:3000/api/rooms",
+        ]
     depends_on:
       db:
         condition: service_healthy
