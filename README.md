@@ -7,6 +7,9 @@ Alle Bestandteile des Projekts werden mit **Docker-Compose** gestartet und autom
 Das Webfrontend wurde mti **Angular** geschrieben und das Backend ist ein **NodeJS** Server.
 
 Die Datenbank wird in **MySQL** realisiert.
+
+![image](img/relational.png)
+
 Ein **Adminer**-Container ermöglicht eine einfache Weboberfläche zur Verwaltung der Datenbank.
 
 Benötigt werden eine Internetverbindung und [Docker](https://docs.docker.com/get-started/get-docker/).
