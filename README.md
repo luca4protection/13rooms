@@ -14,7 +14,13 @@ Ein **Adminer**-Container ermöglicht eine einfache Weboberfläche zur Verwaltun
 
 Benötigt werden eine Internetverbindung und [Docker](https://docs.docker.com/get-started/get-docker/).
 
-## Eingesetzte Technologien
+## 🧑🏽‍💻 Entwickler
+
+| Name             | Eder, Moritz | Ernemann, Luca | Lauberger, Maximilian | Luck, Martin                                | Uslu, Ali |
+| ---------------- | ------------ | -------------- | --------------------- | ------------------------------------------- | --------- |
+| **Github** |  [@gitmeder](https://github.com/GitMeder)  |   | [@mlauberg](https://github.com/mlauberg) | [@drlellinger](https://github.com/drlellinger) |           |
+
+## 📀 Eingesetzte Technologien
 
 * [Angular](https://angular.dev/)
   * HTML/CSS
