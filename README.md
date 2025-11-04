@@ -111,3 +111,9 @@ Logs anzeigen:
 ```bash
 docker compose logs -f db
 ```
+
+Images neu bauen:
+
+```bash
+docker compose up --build
+```
