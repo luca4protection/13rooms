@@ -349,57 +349,23 @@
 }
 
 /* Snackbar styling */
-::ng-deep .success-snackbar {
-  background: #4caf50 !important;
+::ng-deep .success-snackbar { --snack-bg: #4caf50; }
+::ng-deep .warning-snackbar { --snack-bg: #ff9800; }
+::ng-deep .info-snackbar { --snack-bg: #2196f3; }
+::ng-deep .error-snackbar { --snack-bg: #f44336; }
+
+::ng-deep [class$='-snackbar'] {
+  background: var(--snack-bg) !important;
   color: white !important;
 }
 
-::ng-deep .success-snackbar .mat-mdc-snack-bar-label {
+::ng-deep [class$='-snackbar'] .mat-mdc-snack-bar-label,
+::ng-deep [class$='-snackbar'] .mat-mdc-button {
   color: white !important;
 }
 
-::ng-deep .success-snackbar .mat-mdc-button {
-  color: white !important;
-}
-
-::ng-deep .warning-snackbar {
-  background: #ff9800 !important;
-  color: white !important;
-}
-
-::ng-deep .warning-snackbar .mat-mdc-snack-bar-label {
-  color: white !important;
-}
-
-::ng-deep .warning-snackbar .mat-mdc-button {
-  color: white !important;
-}
-
-::ng-deep .info-snackbar {
-  background: #2196f3 !important;
-  color: white !important;
-}
-
-::ng-deep .info-snackbar .mat-mdc-snack-bar-label {
-  color: white !important;
-}
-
-::ng-deep .info-snackbar .mat-mdc-button {
-  color: white !important;
-  font-weight: 600;
-}
-
-::ng-deep .error-snackbar {
-  background: #f44336 !important;
-  color: white !important;
-}
-
-::ng-deep .error-snackbar .mat-mdc-snack-bar-label {
-  color: white !important;
-}
-
+::ng-deep .info-snackbar .mat-mdc-button,
 ::ng-deep .error-snackbar .mat-mdc-button {
-  color: white !important;
   font-weight: 600;
 }
 
@@ -456,28 +422,172 @@
   resize: none;
 }
 
-/* ============================================================================
-   APPLE INTELLIGENCE GRADIENT - Smart Rebooking Text Highlight
-   ============================================================================ */
+/* ========================================================================
+   APPLE INTELLIGENCE GRADIENT - SMART REBOOKING VISUAL EFFECT
+   ======================================================================== */
 
+/*
+  STEP 1: Define a robust and explicit keyframe animation.
+  Explicitly define 0%, 50%, and 100% to ensure smooth, continuous looping
+  that the browser cannot optimize away.
+*/
 @keyframes gradient-shift {
-  0%, 100% { background-position: 0% center; }
-  50% { background-position: 100% center; }
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
-/* Form field text elements */
+/*
+  STEP 2: Define the base animated gradient effect class.
+  This is our "single source of truth" for the animated gradient.
+  Official Apple Intelligence color palette:
+  Blue (#007AFF) → Purple (#5856D6) → Pink (#FF2D55) → Red (#FF3B30) → Yellow (#FFCC00) → Blue (seamless loop)
+*/
+.apple-gradient-animated {
+  background: linear-gradient(
+    90deg,
+    #007AFF,  /* Blue */
+    #5856D6,  /* Purple */
+    #FF2D55,  /* Pink */
+    #FF3B30,  /* Red */
+    #FFCC00,  /* Yellow */
+    #007AFF   /* Blue for seamless loop */
+  ) !important;
+  background-size: 200% auto !important;
+  animation: gradient-shift 4s ease infinite !important;
+}
+
+/*
+  STEP 3: Apply the animated gradient effect to text elements.
+  For text, we need to clip the background to the text shape.
+*/
+
+/* Labels and form field labels */
 ::ng-deep .smart-rebooking-active .mat-mdc-floating-label,
-::ng-deep .smart-rebooking-active .mat-mdc-form-field-label,
-::ng-deep .smart-rebooking-active .mat-mdc-form-field-input-control,
-::ng-deep .smart-rebooking-active .mat-mdc-select-value-text,
-::ng-deep .smart-rebooking-active .mat-mdc-select-trigger,
-.gradient-text-highlight {
-  background: linear-gradient(90deg, #FF006E 0%, #FF5D00 20%, #FFBD00 40%, #00D9FF 60%, #8A2BE2 80%, #FF006E 100%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: gradient-shift 3s ease-in-out infinite;
+::ng-deep .smart-rebooking-active .mat-mdc-form-field-label {
+  background: linear-gradient(
+    90deg,
+    #007AFF,  /* Blue */
+    #5856D6,  /* Purple */
+    #FF2D55,  /* Pink */
+    #FF3B30,  /* Red */
+    #FFCC00,  /* Yellow */
+    #007AFF   /* Blue for seamless loop */
+  ) !important;
+  background-size: 200% auto !important;
+  animation: gradient-shift 4s ease infinite !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
   font-weight: 600 !important;
 }
 
+/* Input values and select text */
+::ng-deep .smart-rebooking-active .mat-mdc-form-field-input-control,
+::ng-deep .smart-rebooking-active .mat-mdc-select-value-text {
+  display: inline-block !important;
+  background: linear-gradient(
+    90deg,
+    #007AFF,  /* Blue */
+    #5856D6,  /* Purple */
+    #FF2D55,  /* Pink */
+    #FF3B30,  /* Red */
+    #FFCC00,  /* Yellow */
+    #007AFF   /* Blue for seamless loop */
+  ) !important;
+  background-size: 200% auto !important;
+  animation: gradient-shift 4s ease infinite !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  font-weight: 600 !important;
+  background-color: transparent !important;
+}
+
+/* Select trigger and child elements */
+::ng-deep .smart-rebooking-active .mat-mdc-select-trigger,
+::ng-deep .smart-rebooking-active .mat-mdc-select-value,
+::ng-deep .smart-rebooking-active .mat-mdc-select-min-line {
+  background: linear-gradient(
+    90deg,
+    #007AFF,  /* Blue */
+    #5856D6,  /* Purple */
+    #FF2D55,  /* Pink */
+    #FF3B30,  /* Red */
+    #FFCC00,  /* Yellow */
+    #007AFF   /* Blue for seamless loop */
+  ) !important;
+  background-size: 200% auto !important;
+  animation: gradient-shift 4s ease infinite !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  font-weight: 600 !important;
+}
+
+/* Target ALL spans within smart-rebooking form fields (maximum specificity) */
+::ng-deep .smart-rebooking-active .mat-mdc-select-trigger span,
+::ng-deep .smart-rebooking-active .mat-mdc-select-value span {
+  background: linear-gradient(
+    90deg,
+    #007AFF,  /* Blue */
+    #5856D6,  /* Purple */
+    #FF2D55,  /* Pink */
+    #FF3B30,  /* Red */
+    #FFCC00,  /* Yellow */
+    #007AFF   /* Blue for seamless loop */
+  ) !important;
+  background-size: 200% auto !important;
+  animation: gradient-shift 4s ease infinite !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  font-weight: 600 !important;
+}
+
+/*
+  STEP 4: Apply the animated gradient effect to the button background.
+  For buttons, we apply the gradient directly to the background (no text clipping).
+*/
+::ng-deep button.smart-rebooking-active {
+  background: linear-gradient(
+    90deg,
+    #007AFF,  /* Blue */
+    #5856D6,  /* Purple */
+    #FF2D55,  /* Pink */
+    #FF3B30,  /* Red */
+    #FFCC00,  /* Yellow */
+    #007AFF   /* Blue for seamless loop */
+  ) !important;
+  background-size: 200% auto !important;
+  animation: gradient-shift 4s ease infinite !important;
+  color: white !important;
+  font-weight: 600 !important;
+  border: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  transition: box-shadow 0.3s ease !important;
+}
+
+::ng-deep button.smart-rebooking-active:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Ensure button text and icon stay white */
+::ng-deep button.smart-rebooking-active .mdc-button__label {
+  color: white !important;
+  font-weight: 600 !important;
+}
+
+::ng-deep button.smart-rebooking-active mat-icon {
+  color: white !important;
+}
