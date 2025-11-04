@@ -16,9 +16,9 @@ Benötigt werden eine Internetverbindung und [Docker](https://docs.docker.com/ge
 
 ## 🧑🏽‍💻 Entwickler
 
-| Name             | Eder, Moritz | Ernemann, Luca | Lauberger, Maximilian | Luck, Martin                                | Uslu, Ali |
-| ---------------- | ------------ | -------------- | --------------------- | ------------------------------------------- | --------- |
-| **Github** |  [@gitmeder](https://github.com/GitMeder)  |   | [@mlauberg](https://github.com/mlauberg) | [@drlellinger](https://github.com/drlellinger) |           |
+| LinkedIn         | [Eder, Moritz](https://www.linkedin.com/in/moritz-eder-7a1374304/)                          | [Ernemann, Luca](https://www.linkedin.com/in/luca-ernemann-86a00513a/) | [Lauberger, Maximilian](https://www.linkedin.com/in/maximilian-lauberger-5411362a9/)                 | [Luck, Martin](https://www.linkedin.com/in/martin-luck/)                                | [Uslu, Ali](https://www.linkedin.com/in/ali-u-2a7009265/) |
+| ---------------- | ------------------------------------- | -------------- | ------------------------------------- | ------------------------------------------- | --------- |
+| **Github** | [@gitmeder](https://github.com/GitMeder) |                | [@mlauberg](https://github.com/mlauberg) | [@drlellinger](https://github.com/drlellinger) |           |
 
 ## 📀 Eingesetzte Technologien
 
