@@ -91,6 +91,7 @@ export class DashboardPageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly rooms = signal<Room[]>([]);
   readonly countdown = signal<number>(0);
+  readonly heartbeat = signal<number>(0);
   readonly highlightedRoomId = signal<number | null>(null);
   readonly selectedRoom = signal<Room | null>(null);
   readonly roomBookings = signal<Booking[] | null>(null);
@@ -103,6 +104,22 @@ export class DashboardPageComponent implements OnInit {
   readonly isGuest = computed(() => this.authService.isGuest());
   readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
   readonly currentUserId = computed(() => this.currentUser()?.id ?? null);
+
+  // Central room statuses - computed Map that updates with heartbeat
+  readonly roomStatuses = computed(() => {
+    const tick = this.heartbeat(); // Create reactive dependency on heartbeat
+    const allRooms = this.rooms(); // Create reactive dependency on rooms list
+
+    // Create a Map to hold the status for each room ID
+    const statuses = new Map<number, { text: string; cssClass: string }>();
+
+    for (const room of allRooms) {
+      // Calculate and store the status for each room
+      statuses.set(room.id, this.getRoomStatus(room));
+    }
+
+    return statuses;
+  });
 
   // Welcome message with time-based greeting
   readonly welcomeMessage = computed(() => {
@@ -128,6 +145,7 @@ export class DashboardPageComponent implements OnInit {
   // Room statistics - computed signals for reactive updates
   readonly roomStats = computed(() => {
     const list = this.rooms();
+    const statuses = this.roomStatuses(); // Use central roomStatuses Map
     if (!list.length) return null;
 
     const stats = {
@@ -144,7 +162,7 @@ export class DashboardPageComponent implements OnInit {
     let maxBookings = 0;
 
     for (const room of list) {
-      const status = this.getRoomStatus(room);
+      const status = statuses.get(room.id)!;
 
       switch (status.cssClass) {
         case 'available':
@@ -284,10 +302,15 @@ export class DashboardPageComponent implements OnInit {
   });
 
   constructor() {
-    // Set up real-time updates
+    // Set up real-time updates for progress bars (every second)
     timer(0, 1000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.countdown.set(Date.now()));
+
+    // Set up heartbeat for room status re-evaluation (every 60 seconds)
+    timer(0, 60000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.heartbeat.set(Date.now()));
 
     // Reload on navigation to dashboard
     this.router.events
@@ -351,6 +374,7 @@ export class DashboardPageComponent implements OnInit {
 
   /**
    * Enhanced getRoomStatus with cleaner logic using modern ES6 features
+   * Pure function that calculates room status based on current time and room data
    */
   getRoomStatus(room: Room): { text: string; cssClass: string } {
     const rawStatus = room.statusRaw ?? room.status?.toString().toLowerCase();
