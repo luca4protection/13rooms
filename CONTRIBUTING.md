@@ -28,3 +28,19 @@ Neue Funktionen oder tiefgreifende Änderungen sollten zuerst per **Issue** disk
     - eine klare Beschreibung des Ziels
     - kurze Begründung der Notwendigkeit
     - Hinweis, falls das Verhalten bestehender Funktionen geändert wird
+
+## 4. Verhaltensrichtlinien (Code of Conduct)
+
+Sei respektvoll, sachlich und konstruktiv. Diskussionen sollen sich auf technische Inhalte beschränken.
+
+## 5. Lizenz und Urheberrecht
+
+Mit dem Einreichen eines Beitrags erklärst du dich einverstanden, dass:
+
+   - dein Beitrag unter derselben Lizenz wie das Projekt steht (nicht-kommerzielle Nutzung),
+   - du das Recht hast, den Code zu teilen,
+   - der ursprüngliche Autor namentlich genannt bleiben muss.
+
+## 6. Kommerzielle Nutzung
+
+Für jegliche kommerzielle Verwendung oder Integration des Projekts oder seiner Teile ist eine schriftliche Genehmigung der Autoren erforderlich.
