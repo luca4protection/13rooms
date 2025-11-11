@@ -4,7 +4,7 @@
 
 Alle Bestandteile des Projekts werden mit **Docker-Compose** gestartet und automatisch mit allen Tabellen, Beziehungen und Beispieldaten initialisiert.
 
-Das Webfrontend wurde mti **Angular** geschrieben und das Backend ist ein **NodeJS** Server.
+Das Webfrontend wurde mit **Angular** geschrieben und das Backend ist ein **NodeJS** Server.
 
 Die Datenbank wird in **MySQL** realisiert.
 
