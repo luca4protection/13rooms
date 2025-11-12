@@ -106,11 +106,6 @@ export class AdminUsersComponent implements OnInit {
     };
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.sort = this.sort;
-    this.dataSource.paginator = this.paginator;
-  }
-
   loadUsers(): void {
     this.loading.set(true);
     this.error.set(null);
