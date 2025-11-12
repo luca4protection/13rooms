@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
@@ -16,6 +16,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ApiService } from '../../services/api.service';
 import { Room } from '../../models/room.model';
 import { ConfirmationDialogComponent } from '../../components/confirmation-dialog/confirmation-dialog.component';
+import { CsvExportService } from '../../utils/csv-export.service';
 
 @Component({
   selector: 'app-admin-rooms',
@@ -35,45 +36,61 @@ import { ConfirmationDialogComponent } from '../../components/confirmation-dialo
     MatProgressSpinnerModule
   ],
   templateUrl: './admin-rooms.component.html',
-  styleUrls: ['./admin-rooms.component.css'],
+  styleUrl: './admin-rooms.component.css',
 })
 export class AdminRoomsComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
+  private readonly csvExportService = inject(CsvExportService);
 
-  // DataSource einmalig instanziieren
-  dataSource = new MatTableDataSource<Room>([]);
-  displayedColumns = ['icon', 'name', 'capacity', 'location', 'status', 'actions'];
+  @ViewChild(MatSort) sort!: MatSort;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly deletingId = signal<number | null>(null);
 
-  // Setter binden sofort, wenn ViewChild verfügbar ist
-  @ViewChild(MatPaginator) set matPaginator(p: MatPaginator) {
-    if (p) {
-      this.dataSource.paginator = p;
-    }
-  }
-  @ViewChild(MatSort) set matSort(s: MatSort) {
-    if (s) {
-      this.dataSource.sort = s;
-    }
+  // Data signals
+  readonly allRooms = signal<Room[]>([]);
+
+  // Filter signals
+  readonly textFilter = signal<string>('');
+
+  // Computed filtered data
+  readonly filteredRooms = computed(() => {
+    const rooms = this.allRooms();
+    const text = this.textFilter().toLowerCase();
+
+    return rooms.filter(room => {
+      // Text filter matches name, location, or status
+      const textMatch = !text ||
+        room.name.toLowerCase().includes(text) ||
+        (room.location && room.location.toLowerCase().includes(text)) ||
+        this.getStatusLabel(room.status).toLowerCase().includes(text);
+
+      return textMatch;
+    });
+  });
+
+  dataSource = new MatTableDataSource<Room>([]);
+  displayedColumns = ['icon', 'name', 'capacity', 'location', 'status', 'actions'];
+
+  constructor() {
+    // Update dataSource whenever filteredRooms changes
+    effect(() => {
+      this.dataSource.data = this.filteredRooms();
+    });
   }
 
   ngOnInit(): void {
     this.loadRooms();
-    // optional: eigenes Filterverhalten
-    this.dataSource.filterPredicate = (data: Room, filter: string) => {
-      const f = filter.trim().toLowerCase();
-      return (
-        data.name.toLowerCase().includes(f) ||
-        (data.location || '').toLowerCase().includes(f) ||
-        this.getStatusLabel(data.status).toLowerCase().includes(f)
-      );
-    };
+  }
+
+  ngAfterViewInit(): void {
+    this.dataSource.sort = this.sort;
+    this.dataSource.paginator = this.paginator;
   }
 
   loadRooms(): void {
@@ -82,11 +99,10 @@ export class AdminRoomsComponent implements OnInit {
 
     this.apiService.getRooms().subscribe({
       next: (rooms) => {
-        this.dataSource.data = rooms; // keine neue Instanz erzeugen
+        this.allRooms.set(rooms);
         this.loading.set(false);
       },
       error: (err) => {
-        console.error('Failed to load rooms:', err);
         this.error.set(err.error?.message || 'Fehler beim Laden der Räume.');
         this.loading.set(false);
       }
@@ -95,8 +111,19 @@ export class AdminRoomsComponent implements OnInit {
 
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-    this.dataSource.paginator?.firstPage();
+    this.textFilter.set(filterValue.trim());
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
+  }
+
+  clearFilters(): void {
+    this.textFilter.set('');
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
   }
 
   onEdit(room: Room): void {
@@ -134,7 +161,6 @@ export class AdminRoomsComponent implements OnInit {
         this.loadRooms();
       },
       error: (err) => {
-        console.error('Failed to delete room:', err);
         this.snackBar.open(
           err.error?.message || 'Fehler beim Löschen des Raums.',
           'OK',
@@ -147,48 +173,39 @@ export class AdminRoomsComponent implements OnInit {
 
   getStatusLabel(status: string): string {
     const statusMap: Record<string, string> = {
-      active: 'Aktiv',
-      inactive: 'Inaktiv',
-      maintenance: 'Wartung',
-      available: 'Verfügbar',
-      occupied: 'Besetzt'
+      'active': 'Aktiv',
+      'inactive': 'Inaktiv',
+      'maintenance': 'Wartung',
+      'available': 'Verfügbar',
+      'occupied': 'Besetzt'
     };
     return statusMap[status] || status;
   }
 
   getStatusColor(status: string): string {
     const colorMap: Record<string, string> = {
-      active: 'primary',
-      available: 'primary',
-      inactive: 'warn',
-      maintenance: 'accent',
-      occupied: 'warn'
+      'active': 'primary',
+      'available': 'primary',
+      'inactive': 'warn',
+      'maintenance': 'accent',
+      'occupied': 'warn'
     };
     return colorMap[status] || '';
   }
 
   exportCsv(): void {
-    const data = this.dataSource.filteredData.length
-      ? this.dataSource.filteredData
-      : this.dataSource.data;
-    if (!data.length) return;
+    // Use the current filtered data
+    const dataToExport = this.filteredRooms();
 
-    const header = ['Name', 'Kapazität', 'Standort', 'Status'];
-    const rows = data.map(r => [
-      `"${r.name}"`,
-      `"${r.capacity}"`,
-      `"${r.location || ''}"`,
-      `"${this.getStatusLabel(r.status)}"`
+    // Map data to row arrays with formatted values
+    const rows = dataToExport.map(room => [
+      room.name,
+      room.capacity,
+      room.location || '',
+      this.getStatusLabel(room.status)
     ]);
 
-    const csvContent = [header, ...rows].map(e => e.join(';')).join('\n');
-    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'rooms.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    const headers = ['Name', 'Kapazität', 'Standort', 'Status'];
+    this.csvExportService.exportToCsv(rows, 'raeume-export', headers);
   }
 }

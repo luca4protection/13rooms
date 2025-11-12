@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatSortModule, MatSort } from '@angular/material/sort';
@@ -15,16 +15,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { ApiService } from '../../services/api.service';
 import { ConfirmationDialogComponent } from '../../components/confirmation-dialog/confirmation-dialog.component';
 import { UserFormDialogComponent, UserFormData } from '../../components/user-form-dialog/user-form-dialog.component';
+import { ApiUser } from '../../models/api-responses.model';
+import { CsvExportService } from '../../utils/csv-export.service';
 
-interface AdminUser {
-  id: number;
-  email: string;
-  firstname: string;
-  surname: string;
-  role: 'user' | 'admin';
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
+interface AdminUser extends ApiUser {
   fullName: string;
 }
 
@@ -45,40 +39,61 @@ interface AdminUser {
     MatProgressSpinnerModule
   ],
   templateUrl: './admin-users.component.html',
-  styleUrls: ['./admin-users.component.css'],
+  styleUrl: './admin-users.component.css',
 })
 export class AdminUsersComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  private readonly csvExportService = inject(CsvExportService);
+
+  @ViewChild(MatSort) sort!: MatSort;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly deletingId = signal<number | null>(null);
 
+  // Data signals
+  readonly allUsers = signal<AdminUser[]>([]);
+
+  // Filter signals
+  readonly textFilter = signal<string>('');
+
+  // Computed filtered data
+  readonly filteredUsers = computed(() => {
+    const users = this.allUsers();
+    const text = this.textFilter().toLowerCase();
+
+    return users.filter(user => {
+      // Text filter matches fullName, email, role, or status
+      const textMatch = !text ||
+        user.fullName.toLowerCase().includes(text) ||
+        user.email.toLowerCase().includes(text) ||
+        this.getRoleLabel(user.role).toLowerCase().includes(text) ||
+        (user.is_active ? 'aktiv' : 'inaktiv').includes(text);
+
+      return textMatch;
+    });
+  });
+
   dataSource = new MatTableDataSource<AdminUser>([]);
   displayedColumns = ['fullName', 'email', 'role', 'is_active', 'actions'];
 
-  // Fix: Paginator & Sort als Setter, damit DataSource-Verknüpfung sicher nach Rendern erfolgt
-  @ViewChild(MatPaginator) set matPaginator(p: MatPaginator) {
-    if (p) this.dataSource.paginator = p;
-  }
-  @ViewChild(MatSort) set matSort(s: MatSort) {
-    if (s) this.dataSource.sort = s;
+  constructor() {
+    // Update dataSource whenever filteredUsers changes
+    effect(() => {
+      this.dataSource.data = this.filteredUsers();
+    });
   }
 
   ngOnInit(): void {
     this.loadUsers();
+  }
 
-    // Custom Filter: sucht über Name, Email und Rolle
-    this.dataSource.filterPredicate = (data: AdminUser, filter: string) => {
-      const f = filter.trim().toLowerCase();
-      return (
-        data.fullName.toLowerCase().includes(f) ||
-        data.email.toLowerCase().includes(f) ||
-        this.getRoleLabel(data.role).toLowerCase().includes(f)
-      );
-    };
+  ngAfterViewInit(): void {
+    this.dataSource.sort = this.sort;
+    this.dataSource.paginator = this.paginator;
   }
 
   loadUsers(): void {
@@ -87,14 +102,14 @@ export class AdminUsersComponent implements OnInit {
 
     this.apiService.getAllUsers().subscribe({
       next: (users) => {
-        this.dataSource.data = users.map(u => ({
+        const formatted = users.map(u => ({
           ...u,
           fullName: `${u.firstname} ${u.surname}`
         }));
+        this.allUsers.set(formatted);
         this.loading.set(false);
       },
       error: (err) => {
-        console.error('Failed to load users:', err);
         this.error.set(err.error?.message || 'Fehler beim Laden der Benutzer.');
         this.loading.set(false);
       }
@@ -103,8 +118,19 @@ export class AdminUsersComponent implements OnInit {
 
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
-    this.dataSource.paginator?.firstPage();
+    this.textFilter.set(filterValue.trim());
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
+  }
+
+  clearFilters(): void {
+    this.textFilter.set('');
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
   }
 
   onCreateUser(): void {
@@ -114,7 +140,9 @@ export class AdminUsersComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(result => {
-      if (result) this.createUser(result);
+      if (result) {
+        this.createUser(result);
+      }
     });
   }
 
@@ -132,7 +160,9 @@ export class AdminUsersComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(result => {
-      if (result) this.updateUser(user.id, result);
+      if (result) {
+        this.updateUser(user.id, result);
+      }
     });
   }
 
@@ -140,7 +170,7 @@ export class AdminUsersComponent implements OnInit {
     const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
       data: {
         title: 'Benutzer löschen?',
-        message: `Möchten Sie den Benutzer "${user.fullName}" (${user.email}) wirklich löschen?`,
+        message: `Möchten Sie den Benutzer "${user.fullName}" (${user.email}) wirklich löschen? Alle zugehörigen Buchungen werden ebenfalls gelöscht.`,
         confirmText: 'Löschen',
         cancelText: 'Abbrechen',
         type: 'danger'
@@ -148,20 +178,27 @@ export class AdminUsersComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(confirmed => {
-      if (confirmed) this.deleteUser(user.id);
+      if (confirmed) {
+        this.deleteUser(user.id);
+      }
     });
   }
 
   private createUser(payload: any): void {
     this.apiService.createUser(payload).subscribe({
       next: () => {
-        this.snackBar.open('Benutzer erfolgreich angelegt.', 'OK', { duration: 3000, panelClass: 'snackbar-success' });
+        this.snackBar.open('Benutzer erfolgreich angelegt.', 'OK', {
+          duration: 3000,
+          panelClass: 'snackbar-success'
+        });
         this.loadUsers();
       },
       error: (err) => {
-        console.error('Failed to create user:', err);
-        this.snackBar.open(err.error?.message || 'Fehler beim Anlegen des Benutzers.', 'OK',
-          { duration: 5000, panelClass: 'snackbar-error' });
+        this.snackBar.open(
+          err.error?.message || 'Fehler beim Anlegen des Benutzers.',
+          'OK',
+          { duration: 5000, panelClass: 'snackbar-error' }
+        );
       }
     });
   }
@@ -169,29 +206,40 @@ export class AdminUsersComponent implements OnInit {
   private updateUser(id: number, payload: any): void {
     this.apiService.updateUser(id, payload).subscribe({
       next: () => {
-        this.snackBar.open('Benutzer erfolgreich aktualisiert.', 'OK', { duration: 3000, panelClass: 'snackbar-success' });
+        this.snackBar.open('Benutzer erfolgreich aktualisiert.', 'OK', {
+          duration: 3000,
+          panelClass: 'snackbar-success'
+        });
         this.loadUsers();
       },
       error: (err) => {
-        console.error('Failed to update user:', err);
-        this.snackBar.open(err.error?.message || 'Fehler beim Aktualisieren des Benutzers.', 'OK',
-          { duration: 5000, panelClass: 'snackbar-error' });
+        this.snackBar.open(
+          err.error?.message || 'Fehler beim Aktualisieren des Benutzers.',
+          'OK',
+          { duration: 5000, panelClass: 'snackbar-error' }
+        );
       }
     });
   }
 
   private deleteUser(id: number): void {
     this.deletingId.set(id);
+
     this.apiService.deleteUser(id).subscribe({
       next: () => {
-        this.snackBar.open('Benutzer erfolgreich gelöscht.', 'OK', { duration: 3000, panelClass: 'snackbar-success' });
+        this.snackBar.open('Benutzer erfolgreich gelöscht.', 'OK', {
+          duration: 3000,
+          panelClass: 'snackbar-success'
+        });
         this.deletingId.set(null);
         this.loadUsers();
       },
       error: (err) => {
-        console.error('Failed to delete user:', err);
-        this.snackBar.open(err.error?.message || 'Fehler beim Löschen des Benutzers.', 'OK',
-          { duration: 5000, panelClass: 'snackbar-error' });
+        this.snackBar.open(
+          err.error?.message || 'Fehler beim Löschen des Benutzers.',
+          'OK',
+          { duration: 5000, panelClass: 'snackbar-error' }
+        );
         this.deletingId.set(null);
       }
     });
@@ -206,25 +254,18 @@ export class AdminUsersComponent implements OnInit {
   }
 
   exportCsv(): void {
-    const data = this.dataSource.filteredData.length ? this.dataSource.filteredData : this.dataSource.data;
-    if (!data.length) return;
+    // Use the current filtered data
+    const dataToExport = this.filteredUsers();
 
-    const header = ['Name', 'E-Mail', 'Rolle', 'Status'];
-    const rows = data.map(u => [
-      `"${u.fullName}"`,
-      `"${u.email}"`,
-      `"${this.getRoleLabel(u.role)}"`,
-      `"${u.is_active ? 'Aktiv' : 'Inaktiv'}"`
+    // Map data to row arrays with formatted values
+    const rows = dataToExport.map(user => [
+      user.fullName,
+      user.email,
+      this.getRoleLabel(user.role),
+      user.is_active ? 'Aktiv' : 'Inaktiv'
     ]);
 
-    const csvContent = [header, ...rows].map(e => e.join(';')).join('\n');
-    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'users.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    const headers = ['Name', 'E-Mail', 'Rolle', 'Status'];
+    this.csvExportService.exportToCsv(rows, 'benutzer-export', headers);
   }
 }
