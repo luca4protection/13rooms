@@ -6,8 +6,7 @@ import { registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
-import { CustomMatPaginatorIntl } from './components/shared/custom-paginator-intl';
-
+import { CustomMatPaginatorIntl } from './utils/custom-paginator-intl';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './services/auth.interceptor';

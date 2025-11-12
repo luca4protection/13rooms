@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
-import { environment } from '../../environments/environment';
+// import { environment } from '../../environments/environment';
 import { UserRole } from '../models/enums';
 
 interface AuthApiResponse {
@@ -24,7 +24,7 @@ export interface AuthUser {
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/auth`;
+  private readonly baseUrl = 'http://localhost:3000/api/auth';
   private readonly tokenKey = 'auth_token';
   private readonly userKey = 'auth_user';
 

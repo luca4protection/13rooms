@@ -4,7 +4,7 @@ import { Observable, catchError, delay, map, of, throwError, switchMap } from 'r
 import { Room } from '../models/room.model';
 import { Booking, BookingPayload } from '../models/booking.model';
 import { ErrorHandlingService } from '../core/services/error-handling.service';
-import { environment } from '../../environments/environment';
+// import { environment } from '../../environments/environment';
 import {
   RawBookingResponse,
   BookingWithRoomInfo,
@@ -67,7 +67,7 @@ export interface UpdateRoomPayload {
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly errorHandler = inject(ErrorHandlingService);
-  private readonly baseUrl = environment.apiUrl;
+  private readonly baseUrl = 'http://localhost:3000/api';
 
   private readonly knownStatuses = new Set(['available', 'occupied', 'maintenance', 'active', 'inactive']);
 
