@@ -19,6 +19,7 @@ import { AuthService } from '../../services/auth.service';
 import { BookingDataService } from '../../services/booking-data.service';
 import { AuthPromptDialogComponent, AuthPromptResult } from '../../components/auth-prompt-dialog/auth-prompt-dialog.component';
 import { FormMode, BookingFormState } from '../../models/booking-form-state.model';
+import { Location } from '@angular/common';
 
 @Component({
   selector: 'app-bookings-page',
@@ -38,6 +39,7 @@ export class BookingsPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly bookingDataService = inject(BookingDataService);
   private readonly datePipe = inject(DatePipe);
+  private readonly location = inject(Location);
 
   readonly isSubmitting = signal<boolean>(false);
 
@@ -569,4 +571,8 @@ export class BookingsPageComponent implements OnInit {
     // DatePipe automatically uses the browser's local timezone
     return this.datePipe.transform(value, 'HH:mm') || '';
   }
+
+  goBack(): void {
+  this.location.back();
+}
 }
