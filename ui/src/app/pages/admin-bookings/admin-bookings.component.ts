@@ -50,16 +50,13 @@ interface AdminBooking {
     MatProgressSpinnerModule
   ],
   templateUrl: './admin-bookings.component.html',
-  styleUrl: './admin-bookings.component.css',
+  styleUrls: ['./admin-bookings.component.css'],
 })
 export class AdminBookingsComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
-
-  @ViewChild(MatSort) sort!: MatSort;
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -68,13 +65,28 @@ export class AdminBookingsComponent implements OnInit {
   dataSource = new MatTableDataSource<AdminBooking>([]);
   displayedColumns = ['room_name', 'title', 'formattedDate', 'formattedTime', 'bookedBy', 'actions'];
 
-  ngOnInit(): void {
-    this.loadBookings();
+  // Wichtig: Setter für paginator/sort — stellt sicher, dass sie nach dem Rendern korrekt gebunden werden
+  @ViewChild(MatPaginator) set matPaginator(p: MatPaginator) {
+    if (p) this.dataSource.paginator = p;
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.sort = this.sort;
-    this.dataSource.paginator = this.paginator;
+  @ViewChild(MatSort) set matSort(s: MatSort) {
+    if (s) this.dataSource.sort = s;
+  }
+
+  ngOnInit(): void {
+    this.loadBookings();
+
+    // Benutzerfreundliches Filtern über mehrere Spalten
+    this.dataSource.filterPredicate = (data: AdminBooking, filter: string) => {
+      const f = filter.trim().toLowerCase();
+      return (
+        data.room_name.toLowerCase().includes(f) ||
+        data.title.toLowerCase().includes(f) ||
+        data.bookedBy.toLowerCase().includes(f) ||
+        data.formattedDate.includes(f)
+      );
+    };
   }
 
   loadBookings(): void {
@@ -133,14 +145,10 @@ export class AdminBookingsComponent implements OnInit {
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
-
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
+    this.dataSource.paginator?.firstPage();
   }
 
   onEdit(booking: AdminBooking): void {
-    // Navigate to the booking page with prefill data
     this.router.navigate(['/bookings', booking.room_id], {
       state: {
         reschedulingBookingId: booking.id,
@@ -197,31 +205,30 @@ export class AdminBookingsComponent implements OnInit {
     });
   }
 
-  exportCsv() {
-  const data = this.dataSource.filteredData.length
-    ? this.dataSource.filteredData
-    : this.dataSource.data;
-  if (!data.length) return;
+  exportCsv(): void {
+    const data = this.dataSource.filteredData.length
+      ? this.dataSource.filteredData
+      : this.dataSource.data;
+    if (!data.length) return;
 
-  const header = ['Raum', 'Titel', 'Datum', 'Zeit', 'Gebucht von', 'Kommentar'];
-  const rows = data.map(b => [
-    `"${b.room_name}"`,
-    `"${b.title}"`,
-    `"${b.formattedDate}"`,
-    `"${b.formattedTime}"`,
-    `"${b.bookedBy}"`,
-    `"${b.comment || ''}"`
-  ]);
+    const header = ['Raum', 'Titel', 'Datum', 'Zeit', 'Gebucht von', 'Kommentar'];
+    const rows = data.map(b => [
+      `"${b.room_name}"`,
+      `"${b.title}"`,
+      `"${b.formattedDate}"`,
+      `"${b.formattedTime}"`,
+      `"${b.bookedBy}"`,
+      `"${b.comment || ''}"`
+    ]);
 
-  const csvContent = [header, ...rows].map(e => e.join(';')).join('\n');
-  const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
+    const csvContent = [header, ...rows].map(e => e.join(';')).join('\n');
+    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
 
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'bookings.csv';
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'bookings.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 }

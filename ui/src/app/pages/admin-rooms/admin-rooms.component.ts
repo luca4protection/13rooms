@@ -35,7 +35,7 @@ import { ConfirmationDialogComponent } from '../../components/confirmation-dialo
     MatProgressSpinnerModule
   ],
   templateUrl: './admin-rooms.component.html',
-  styleUrl: './admin-rooms.component.css',
+  styleUrls: ['./admin-rooms.component.css'],
 })
 export class AdminRoomsComponent implements OnInit {
   private readonly apiService = inject(ApiService);
@@ -43,23 +43,37 @@ export class AdminRoomsComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
 
-  @ViewChild(MatSort) sort!: MatSort;
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  // DataSource einmalig instanziieren
+  dataSource = new MatTableDataSource<Room>([]);
+  displayedColumns = ['icon', 'name', 'capacity', 'location', 'status', 'actions'];
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly deletingId = signal<number | null>(null);
 
-  dataSource = new MatTableDataSource<Room>([]);
-  displayedColumns = ['icon', 'name', 'capacity', 'location', 'status', 'actions'];
+  // Setter binden sofort, wenn ViewChild verfügbar ist
+  @ViewChild(MatPaginator) set matPaginator(p: MatPaginator) {
+    if (p) {
+      this.dataSource.paginator = p;
+    }
+  }
+  @ViewChild(MatSort) set matSort(s: MatSort) {
+    if (s) {
+      this.dataSource.sort = s;
+    }
+  }
 
   ngOnInit(): void {
     this.loadRooms();
-  }
-
-  ngAfterViewInit(): void {
-    this.dataSource.sort = this.sort;
-    this.dataSource.paginator = this.paginator;
+    // optional: eigenes Filterverhalten
+    this.dataSource.filterPredicate = (data: Room, filter: string) => {
+      const f = filter.trim().toLowerCase();
+      return (
+        data.name.toLowerCase().includes(f) ||
+        (data.location || '').toLowerCase().includes(f) ||
+        this.getStatusLabel(data.status).toLowerCase().includes(f)
+      );
+    };
   }
 
   loadRooms(): void {
@@ -68,7 +82,7 @@ export class AdminRoomsComponent implements OnInit {
 
     this.apiService.getRooms().subscribe({
       next: (rooms) => {
-        this.dataSource.data = rooms;
+        this.dataSource.data = rooms; // keine neue Instanz erzeugen
         this.loading.set(false);
       },
       error: (err) => {
@@ -82,10 +96,7 @@ export class AdminRoomsComponent implements OnInit {
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
-
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
+    this.dataSource.paginator?.firstPage();
   }
 
   onEdit(room: Room): void {
@@ -136,27 +147,27 @@ export class AdminRoomsComponent implements OnInit {
 
   getStatusLabel(status: string): string {
     const statusMap: Record<string, string> = {
-      'active': 'Aktiv',
-      'inactive': 'Inaktiv',
-      'maintenance': 'Wartung',
-      'available': 'Verfügbar',
-      'occupied': 'Besetzt'
+      active: 'Aktiv',
+      inactive: 'Inaktiv',
+      maintenance: 'Wartung',
+      available: 'Verfügbar',
+      occupied: 'Besetzt'
     };
     return statusMap[status] || status;
   }
 
   getStatusColor(status: string): string {
     const colorMap: Record<string, string> = {
-      'active': 'primary',
-      'available': 'primary',
-      'inactive': 'warn',
-      'maintenance': 'accent',
-      'occupied': 'warn'
+      active: 'primary',
+      available: 'primary',
+      inactive: 'warn',
+      maintenance: 'accent',
+      occupied: 'warn'
     };
     return colorMap[status] || '';
   }
 
-  exportCsv() {
+  exportCsv(): void {
     const data = this.dataSource.filteredData.length
       ? this.dataSource.filteredData
       : this.dataSource.data;

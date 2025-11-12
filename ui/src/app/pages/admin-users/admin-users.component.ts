@@ -45,15 +45,12 @@ interface AdminUser {
     MatProgressSpinnerModule
   ],
   templateUrl: './admin-users.component.html',
-  styleUrl: './admin-users.component.css',
+  styleUrls: ['./admin-users.component.css'],
 })
 export class AdminUsersComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
-
-  @ViewChild(MatSort) sort!: MatSort;
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -62,13 +59,26 @@ export class AdminUsersComponent implements OnInit {
   dataSource = new MatTableDataSource<AdminUser>([]);
   displayedColumns = ['fullName', 'email', 'role', 'is_active', 'actions'];
 
-  ngOnInit(): void {
-    this.loadUsers();
+  // Fix: Paginator & Sort als Setter, damit DataSource-Verknüpfung sicher nach Rendern erfolgt
+  @ViewChild(MatPaginator) set matPaginator(p: MatPaginator) {
+    if (p) this.dataSource.paginator = p;
+  }
+  @ViewChild(MatSort) set matSort(s: MatSort) {
+    if (s) this.dataSource.sort = s;
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.sort = this.sort;
-    this.dataSource.paginator = this.paginator;
+  ngOnInit(): void {
+    this.loadUsers();
+
+    // Custom Filter: sucht über Name, Email und Rolle
+    this.dataSource.filterPredicate = (data: AdminUser, filter: string) => {
+      const f = filter.trim().toLowerCase();
+      return (
+        data.fullName.toLowerCase().includes(f) ||
+        data.email.toLowerCase().includes(f) ||
+        this.getRoleLabel(data.role).toLowerCase().includes(f)
+      );
+    };
   }
 
   loadUsers(): void {
@@ -77,11 +87,10 @@ export class AdminUsersComponent implements OnInit {
 
     this.apiService.getAllUsers().subscribe({
       next: (users) => {
-        const formatted = users.map(u => ({
+        this.dataSource.data = users.map(u => ({
           ...u,
           fullName: `${u.firstname} ${u.surname}`
         }));
-        this.dataSource.data = formatted;
         this.loading.set(false);
       },
       error: (err) => {
@@ -95,10 +104,7 @@ export class AdminUsersComponent implements OnInit {
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
-
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
+    this.dataSource.paginator?.firstPage();
   }
 
   onCreateUser(): void {
@@ -108,9 +114,7 @@ export class AdminUsersComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.createUser(result);
-      }
+      if (result) this.createUser(result);
     });
   }
 
@@ -128,9 +132,7 @@ export class AdminUsersComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.updateUser(user.id, result);
-      }
+      if (result) this.updateUser(user.id, result);
     });
   }
 
@@ -138,7 +140,7 @@ export class AdminUsersComponent implements OnInit {
     const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
       data: {
         title: 'Benutzer löschen?',
-        message: `Möchten Sie den Benutzer "${user.fullName}" (${user.email}) wirklich löschen? Alle zugehörigen Buchungen werden ebenfalls gelöscht.`,
+        message: `Möchten Sie den Benutzer "${user.fullName}" (${user.email}) wirklich löschen?`,
         confirmText: 'Löschen',
         cancelText: 'Abbrechen',
         type: 'danger'
@@ -146,28 +148,20 @@ export class AdminUsersComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(confirmed => {
-      if (confirmed) {
-        this.deleteUser(user.id);
-      }
+      if (confirmed) this.deleteUser(user.id);
     });
   }
 
   private createUser(payload: any): void {
     this.apiService.createUser(payload).subscribe({
       next: () => {
-        this.snackBar.open('Benutzer erfolgreich angelegt.', 'OK', {
-          duration: 3000,
-          panelClass: 'snackbar-success'
-        });
+        this.snackBar.open('Benutzer erfolgreich angelegt.', 'OK', { duration: 3000, panelClass: 'snackbar-success' });
         this.loadUsers();
       },
       error: (err) => {
         console.error('Failed to create user:', err);
-        this.snackBar.open(
-          err.error?.message || 'Fehler beim Anlegen des Benutzers.',
-          'OK',
-          { duration: 5000, panelClass: 'snackbar-error' }
-        );
+        this.snackBar.open(err.error?.message || 'Fehler beim Anlegen des Benutzers.', 'OK',
+          { duration: 5000, panelClass: 'snackbar-error' });
       }
     });
   }
@@ -175,42 +169,29 @@ export class AdminUsersComponent implements OnInit {
   private updateUser(id: number, payload: any): void {
     this.apiService.updateUser(id, payload).subscribe({
       next: () => {
-        this.snackBar.open('Benutzer erfolgreich aktualisiert.', 'OK', {
-          duration: 3000,
-          panelClass: 'snackbar-success'
-        });
+        this.snackBar.open('Benutzer erfolgreich aktualisiert.', 'OK', { duration: 3000, panelClass: 'snackbar-success' });
         this.loadUsers();
       },
       error: (err) => {
         console.error('Failed to update user:', err);
-        this.snackBar.open(
-          err.error?.message || 'Fehler beim Aktualisieren des Benutzers.',
-          'OK',
-          { duration: 5000, panelClass: 'snackbar-error' }
-        );
+        this.snackBar.open(err.error?.message || 'Fehler beim Aktualisieren des Benutzers.', 'OK',
+          { duration: 5000, panelClass: 'snackbar-error' });
       }
     });
   }
 
   private deleteUser(id: number): void {
     this.deletingId.set(id);
-
     this.apiService.deleteUser(id).subscribe({
       next: () => {
-        this.snackBar.open('Benutzer erfolgreich gelöscht.', 'OK', {
-          duration: 3000,
-          panelClass: 'snackbar-success'
-        });
+        this.snackBar.open('Benutzer erfolgreich gelöscht.', 'OK', { duration: 3000, panelClass: 'snackbar-success' });
         this.deletingId.set(null);
         this.loadUsers();
       },
       error: (err) => {
         console.error('Failed to delete user:', err);
-        this.snackBar.open(
-          err.error?.message || 'Fehler beim Löschen des Benutzers.',
-          'OK',
-          { duration: 5000, panelClass: 'snackbar-error' }
-        );
+        this.snackBar.open(err.error?.message || 'Fehler beim Löschen des Benutzers.', 'OK',
+          { duration: 5000, panelClass: 'snackbar-error' });
         this.deletingId.set(null);
       }
     });
@@ -224,7 +205,7 @@ export class AdminUsersComponent implements OnInit {
     return role === 'admin' ? 'admin_panel_settings' : 'person';
   }
 
-  exportCsv() {
+  exportCsv(): void {
     const data = this.dataSource.filteredData.length ? this.dataSource.filteredData : this.dataSource.data;
     if (!data.length) return;
 
@@ -237,7 +218,7 @@ export class AdminUsersComponent implements OnInit {
     ]);
 
     const csvContent = [header, ...rows].map(e => e.join(';')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement('a');
