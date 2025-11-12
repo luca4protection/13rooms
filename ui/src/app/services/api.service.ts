@@ -146,9 +146,64 @@ export class ApiService {
     return this.post<Room>('rooms', roomData);
   }
 
+  /**
+   * Fetches all bookings created by the currently authenticated user.
+   * Includes room name and icon for display purposes.
+   * @returns Observable emitting an array of user's bookings with room info
+   */
+  getMyBookings(): Observable<any[]> {
+    console.log('Fetching my bookings');
+    return this.get<any[]>('bookings/my-bookings');
+  }
+
+  /**
+   * Updates a booking (currently supports title and comment updates).
+   * @param id - The ID of the booking to update
+   * @param payload - Object containing title and optionally comment
+   * @returns Observable emitting success response
+   */
+  updateBooking(id: number, payload: { title: string; comment?: string | null }): Observable<{ message: string }> {
+    console.log(`Updating booking ${id}:`, payload);
+    return this.put<{ message: string }>(`bookings/${id}`, payload);
+  }
+
+  /**
+   * Reschedules a booking (updates all fields including date/time).
+   * @param id - The ID of the booking to reschedule
+   * @param payload - Complete booking details including date, time range, title, and comment
+   * @returns Observable emitting success response
+   */
+  rescheduleBooking(id: number, payload: BookingPayload): Observable<{ message: string }> {
+    console.log(`Rescheduling booking ${id}:`, payload);
+
+    const requestBody = {
+      room_id: payload.roomId,
+      title: payload.title,
+      start_time: this.combineDateAndTime(payload.date, payload.startTime),
+      end_time: this.combineDateAndTime(payload.date, payload.endTime),
+      comment: payload.comment?.trim() || null
+    };
+
+    return this.put<{ message: string }>(`bookings/${id}`, requestBody);
+  }
+
+  /**
+   * Deletes a booking by ID. Requires authentication and ownership/admin rights.
+   * @param id - The ID of the booking to delete
+   * @returns Observable emitting void on success
+   */
   deleteBooking(id: number): Observable<void> {
     console.log(`Deleting booking with ID: ${id}`);
     return this.delete<void>(`bookings/${id}`);
+  }
+
+  /**
+   * Gets all bookings across all rooms (admin only).
+   * @returns Observable emitting array of all bookings with room and creator information
+   */
+  getAllBookings(): Observable<any[]> {
+    console.log('Fetching all bookings (admin)');
+    return this.get<any[]>('bookings');
   }
 
   updateRoom(id: number, payload: UpdateRoomPayload): Observable<Room> {
@@ -413,5 +468,71 @@ export class ApiService {
       default:
         return 'active';
     }
+  }
+
+  /**
+   * ========================================================================
+   * USER MANAGEMENT ENDPOINTS (Admin Only)
+   * ========================================================================
+   */
+
+  /**
+   * Gets all users in the system (admin only).
+   * @returns Observable emitting array of all users
+   */
+  getAllUsers(): Observable<any[]> {
+    console.log('Fetching all users (admin)');
+    return this.get<{ message: string; users: any[] }>('users').pipe(
+      map(response => response.users)
+    );
+  }
+
+  /**
+   * Creates a new user (admin only).
+   * @param payload - User details including email, firstname, surname, password, role, and is_active
+   * @returns Observable emitting the created user
+   */
+  createUser(payload: {
+    email: string;
+    firstname: string;
+    surname: string;
+    password: string;
+    role?: 'user' | 'admin';
+    is_active?: boolean;
+  }): Observable<any> {
+    console.log('Creating new user (admin):', payload);
+    return this.post<{ message: string; user: any }>('users', payload).pipe(
+      map(response => response.user)
+    );
+  }
+
+  /**
+   * Updates an existing user (admin only).
+   * @param id - User ID
+   * @param payload - Fields to update
+   * @returns Observable emitting the updated user
+   */
+  updateUser(id: number, payload: {
+    email?: string;
+    firstname?: string;
+    surname?: string;
+    password?: string;
+    role?: 'user' | 'admin';
+    is_active?: boolean;
+  }): Observable<any> {
+    console.log(`Updating user ${id} (admin):`, payload);
+    return this.put<{ message: string; user: any }>(`users/${id}`, payload).pipe(
+      map(response => response.user)
+    );
+  }
+
+  /**
+   * Deletes a user (admin only).
+   * @param id - User ID to delete
+   * @returns Observable emitting void on success
+   */
+  deleteUser(id: number): Observable<void> {
+    console.log(`Deleting user ${id} (admin)`);
+    return this.delete<void>(`users/${id}`);
   }
 }
