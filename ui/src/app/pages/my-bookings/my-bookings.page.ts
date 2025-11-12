@@ -177,7 +177,7 @@ export class MyBookingsPageComponent implements OnInit {
   /**
    * Erstellt eine ICS-Datei und startet den Download
    */
-  onDownloadICS(booking: MyBooking): void {
+  onDownloadICS(booking: BookingWithRoomInfo): void {
     const start = new Date(booking.start_time).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     const end = new Date(booking.end_time).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     const uid = `${booking.id}@myapp.local`;
