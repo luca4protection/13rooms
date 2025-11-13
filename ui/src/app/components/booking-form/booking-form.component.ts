@@ -17,7 +17,6 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CommonModule } from '@angular/common';
@@ -57,7 +56,7 @@ interface RoomLiveStatus {
   imports: [
     ReactiveFormsModule, MatFormFieldModule, MatInputModule,
     MatDatepickerModule, MatNativeDateModule, MatButtonModule, MatIconModule,
-    MatProgressSpinnerModule, MatSnackBarModule, MatChipsModule, MatTooltipModule, CommonModule,
+    MatProgressSpinnerModule, MatChipsModule, MatTooltipModule, CommonModule,
     NgxMaterialTimepickerModule
   ],
   templateUrl: './booking-form.component.html',
@@ -67,7 +66,6 @@ interface RoomLiveStatus {
 export class BookingFormComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly apiService = inject(ApiService);
-  private readonly snackBar = inject(MatSnackBar);
   private readonly errorHandler = inject(ErrorHandlingService);
   private destroy$ = new Subject<void>();
   private countdownSubscription: Subscription | null = null;
@@ -780,17 +778,7 @@ export class BookingFormComponent implements OnInit, OnDestroy {
     const now = new Date();
 
     if (endDateTime.getTime() <= now.getTime()) {
-      this.snackBar.open(
-        'Fehler: Ein Meeting kann nicht vollständig in der Vergangenheit gebucht werden.',
-        'OK',
-        {
-          duration: 5000,
-          panelClass: ['error-snackbar'],
-          horizontalPosition: 'center',
-          verticalPosition: 'bottom'
-        }
-      );
-
+      this.errorHandler.showError('Ein Meeting kann nicht vollständig in der Vergangenheit gebucht werden.',);
       return;
     }
 
