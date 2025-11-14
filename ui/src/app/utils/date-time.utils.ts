@@ -6,26 +6,37 @@
  */
 
 /**
- * Formats a date/time string or Date object to HH:mm format.
- * Extracts time directly from ISO string without timezone conversion.
+ * TIMEZONE-NAIVE TIME FORMATTER
  *
- * @param dateString - ISO string, SQL datetime string, or Date object
+ * Formats a datetime string to HH:mm format.
+ * Extracts time directly from string without any Date object or timezone conversion.
+ *
+ * CRITICAL: This function ONLY accepts strings. Date objects are FORBIDDEN.
+ * This compile-time enforcement prevents timezone conversion bugs.
+ *
+ * @param timestamp - Datetime string in "YYYY-MM-DD HH:mm:ss" or ISO format
  * @returns Time in HH:mm format (e.g., "08:00")
+ *
+ * @example
+ * formatToHHMM("2025-11-13 14:30:00") // Returns "14:30"
+ * formatToHHMM("2025-11-13T14:30:00") // Returns "14:30"
  */
-export function formatToHHMM(dateString: string | Date | null | undefined): string {
-  if (!dateString) {
+export function formatToHHMM(timestamp: string | null | undefined): string {
+  if (!timestamp || typeof timestamp !== 'string') {
     return '';
   }
 
-  const isoString = (dateString instanceof Date) ? dateString.toISOString() : dateString;
-
-  if (isoString.includes('T')) {
-    const timePart = isoString.split('T')[1];
+  // Handle ISO format (YYYY-MM-DDTHH:mm:ss)
+  if (timestamp.includes('T')) {
+    const timePart = timestamp.split('T')[1];
     if (timePart) {
       return timePart.substring(0, 5);
     }
-  } else if (isoString.includes(' ')) {
-    const timePart = isoString.split(' ')[1];
+  }
+
+  // Handle SQL format (YYYY-MM-DD HH:mm:ss)
+  if (timestamp.includes(' ')) {
+    const timePart = timestamp.split(' ')[1];
     if (timePart) {
       return timePart.substring(0, 5);
     }
@@ -35,12 +46,19 @@ export function formatToHHMM(dateString: string | Date | null | undefined): stri
 }
 
 /**
- * Formats a Date object to YYYY-MM-DD format.
+ * FORMATTING FUNCTION: Date Object to YYYY-MM-DD String
+ *
+ * Formats a Date object to a timezone-naive 'YYYY-MM-DD' string.
+ * This is ONLY for formatting, NEVER for comparison.
  *
  * @param date - Date object to format
- * @returns Date in YYYY-MM-DD format (e.g., "2025-11-12")
+ * @returns Date in YYYY-MM-DD format (e.g., "2025-11-13")
+ *
+ * @example
+ * formatToYYYYMMDD(new Date(2025, 10, 13)) // Returns "2025-11-13"
  */
 export function formatToYYYYMMDD(date: Date): string {
+  if (!date) return '';
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -48,13 +66,21 @@ export function formatToYYYYMMDD(date: Date): string {
 }
 
 /**
- * Formats two time strings as a range with "Uhr" suffix.
+ * TIMEZONE-NAIVE TIME RANGE FORMATTER
  *
- * @param startTime - Start time in any format
- * @param endTime - End time in any format
+ * Formats two datetime strings as a time range with "Uhr" suffix.
+ * Pure string manipulation - no Date object creation.
+ *
+ * CRITICAL: This function ONLY accepts strings. Date objects are FORBIDDEN.
+ *
+ * @param startTime - Start datetime string in "YYYY-MM-DD HH:mm:ss" format
+ * @param endTime - End datetime string in "YYYY-MM-DD HH:mm:ss" format
  * @returns Formatted range (e.g., "08:00 - 09:30 Uhr")
+ *
+ * @example
+ * formatTimeRange("2025-11-13 08:00:00", "2025-11-13 09:30:00") // Returns "08:00 - 09:30 Uhr"
  */
-export function formatTimeRange(startTime: string | Date, endTime: string | Date): string {
+export function formatTimeRange(startTime: string, endTime: string): string {
   const start = formatToHHMM(startTime);
   const end = formatToHHMM(endTime);
   return `${start} - ${end} Uhr`;
@@ -111,21 +137,28 @@ export function formatToGermanDate(date: Date): string {
 }
 
 /**
- * Formats a date to a more verbose German format.
+ * FORMATTING FUNCTION: Date Object to Verbose German Date
  *
- * @param date - Date object or string to format
+ * Formats a Date object to verbose German format.
+ * This is ONLY for formatting, NEVER for comparison.
+ *
+ * @param date - Date object to format
  * @returns Formatted string (e.g., "12. November 2025")
+ *
+ * @example
+ * formatToVerboseGermanDate(new Date(2025, 10, 12)) // Returns "12. November 2025"
  */
-export function formatToVerboseGermanDate(date: Date | string): string {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
+export function formatToVerboseGermanDate(date: Date): string {
+  if (!date) return '';
+
   const monthNames = [
     'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
     'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
   ];
 
-  const day = dateObj.getDate();
-  const month = monthNames[dateObj.getMonth()];
-  const year = dateObj.getFullYear();
+  const day = date.getDate();
+  const month = monthNames[date.getMonth()];
+  const year = date.getFullYear();
 
   return `${day}. ${month} ${year}`;
 }
@@ -259,38 +292,116 @@ export function calculateMinutesBetweenTimes(time1: string, time2: string): numb
 }
 
 /**
- * SINGLE SOURCE OF TRUTH FOR TIME DIFFERENCE CALCULATIONS
+ * SINGLE SOURCE OF TRUTH FOR CURRENT TIME IN COMPARISONS
  *
- * Calculates difference in seconds between now and a future/past timezone-naive datetime string.
- * This is the ONLY function that should be used for all time-based status and duration logic.
+ * Returns the current date and time as a timezone-naive 'YYYY-MM-DD HH:mm:ss' string.
+ * This is the ONLY approved method for getting the current time for comparisons.
  *
- * Returns a POSITIVE number if the string represents a time in the FUTURE.
- * Returns a NEGATIVE number if the string represents a time in the PAST.
- * Returns 0 if the input is null/undefined or invalid.
+ * All time comparisons in the application MUST use pure string comparison between
+ * this function's output and booking datetime strings. Never use new Date() for comparisons.
  *
- * CRUCIALLY: Both 'now' and the parsed string are interpreted in the user's local timezone.
- * This ensures "What You See Is What You Get" - no timezone conversions.
- *
- * @param naiveDateTimeString - Timezone-naive datetime string in format "YYYY-MM-DD HH:mm:ss"
- * @returns Difference in seconds (positive = future, negative = past)
+ * @returns Current time in 'YYYY-MM-DD HH:mm:ss' format (e.g., "2025-11-13 14:30:45")
  *
  * @example
- * // If current time is 14:00:00
- * getTimeDifferenceInSeconds("2025-11-13 14:35:00") // Returns 2100 (35 minutes = 2100 seconds in the future)
- * getTimeDifferenceInSeconds("2025-11-13 13:30:00") // Returns -1800 (30 minutes = -1800 seconds in the past)
+ * const nowString = getCurrentNaiveDateTimeString();
+ * const booking = { end_time: "2025-11-13 15:00:00" };
+ * if (booking.end_time > nowString) {
+ *   // Booking is in the future (uses pure string comparison)
+ * }
  */
-export function getTimeDifferenceInSeconds(naiveDateTimeString: string | undefined | null): number {
-  if (!naiveDateTimeString) {
-    return 0;
+export function getCurrentNaiveDateTimeString(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+
+/**
+ * TIMEZONE-SAFE DURATION CALCULATION
+ *
+ * Calculates the difference in seconds between two timezone-naive datetime strings.
+ * Returns POSITIVE if datetime2 is LATER than datetime1.
+ * Returns NEGATIVE if datetime2 is EARLIER than datetime1.
+ *
+ * Uses pure string parsing and math - never uses new Date() to avoid timezone bugs.
+ * Safe for calculating durations, progress, and remaining time.
+ *
+ * @param datetime1 - Start time in 'YYYY-MM-DD HH:mm:ss' format
+ * @param datetime2 - End time in 'YYYY-MM-DD HH:mm:ss' format
+ * @returns Difference in seconds (datetime2 - datetime1)
+ *
+ * @example
+ * calculateSecondsBetweenNaive("2025-11-13 14:00:00", "2025-11-13 15:30:00") // Returns 5400 (90 minutes)
+ * calculateSecondsBetweenNaive("2025-11-13 15:00:00", "2025-11-13 14:00:00") // Returns -3600 (-60 minutes)
+ */
+export function calculateSecondsBetweenNaive(datetime1: string, datetime2: string): number {
+  const parseDateTime = (str: string): number => {
+    const [datePart, timePart] = str.split(' ');
+    const [year, month, day] = datePart.split('-').map(Number);
+    const [hours, minutes, seconds = 0] = timePart.split(':').map(Number);
+
+    // Convert to timestamp using Date.UTC (always treats input as UTC, no timezone conversion)
+    // This is safe because we're using the numeric components directly
+    return Date.UTC(year, month - 1, day, hours, minutes, seconds) / 1000;
+  };
+
+  return parseDateTime(datetime2) - parseDateTime(datetime1);
+}
+
+/**
+ * SINGLE SOURCE OF TRUTH FOR FINDING LAST BUSY SLOT
+ *
+ * Finds the end time of the last continuous block of bookings for a given day.
+ * Sorts bookings and finds the latest end time across all bookings.
+ * Uses pure string comparisons to remain immune to timezone issues.
+ *
+ * This function is the authoritative source for determining when a room becomes
+ * available after all bookings on a given day. It is critical for correctly
+ * suggesting the next available time slot without creating artificial gaps.
+ *
+ * @param bookings - An array of booking objects for a single day
+ * @returns The end time of the last booking as an "HH:mm" string, or '00:00' if no bookings exist
+ *
+ * @example
+ * const bookings = [
+ *   { start_time: '2025-11-13 09:00:00', end_time: '2025-11-13 10:00:00' },
+ *   { start_time: '2025-11-13 14:00:00', end_time: '2025-11-13 15:30:00' }
+ * ];
+ * findLastBusySlotEnd(bookings) // Returns '15:30'
+ */
+export function findLastBusySlotEnd(bookings: { start_time: string; end_time: string }[]): string {
+  if (!bookings || bookings.length === 0) {
+    return '00:00';
   }
 
-  // Create Date objects. CRUCIALLY, both 'now' and the parsed string are in the user's local timezone.
-  // Since the backend sends timezone-naive strings (e.g., "2025-11-13 14:35:00"),
-  // the Date constructor interprets them as local time, not UTC.
-  const eventTime = new Date(naiveDateTimeString);
-  const now = new Date();
+  // Sort bookings by start time to process them chronologically
+  const sortedBookings = [...bookings].sort((a, b) => a.start_time.localeCompare(b.start_time));
 
-  // Calculate difference in milliseconds, then convert to seconds
-  // Positive = event is in the future, Negative = event is in the past
-  return (eventTime.getTime() - now.getTime()) / 1000;
+  let lastEndTime = '00:00';
+
+  for (const booking of sortedBookings) {
+    // Extract time part using string manipulation (timezone-safe)
+    let bookingEndTimeStr: string;
+
+    if (booking.end_time.includes('T')) {
+      // ISO format: "2025-11-13T14:30:00.000Z"
+      bookingEndTimeStr = booking.end_time.split('T')[1].substring(0, 5);
+    } else if (booking.end_time.includes(' ')) {
+      // SQL format: "2025-11-13 14:30:00"
+      bookingEndTimeStr = booking.end_time.split(' ')[1].substring(0, 5);
+    } else {
+      continue;
+    }
+
+    // Track the latest end time found
+    if (bookingEndTimeStr > lastEndTime) {
+      lastEndTime = bookingEndTimeStr;
+    }
+  }
+
+  return lastEndTime;
 }

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@ang
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
-import { formatDateTime, formatTimeRange, formatToYYYYMMDD, formatToHHMM } from '../../utils/date-time.utils';
+import { formatDateTime, formatTimeRange, formatToYYYYMMDD, formatToHHMM, getCurrentNaiveDateTimeString } from '../../utils/date-time.utils';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -43,6 +43,7 @@ export class MyBookingsPageComponent implements OnInit {
   private readonly errorHandler = inject(ErrorHandlingService);
   private readonly location = inject(Location);
 
+
   readonly loading = signal<boolean>(true);
   readonly error = signal<string | null>(null);
   readonly upcomingBookings = signal<BookingWithRoomInfo[]>([]);
@@ -71,13 +72,14 @@ export class MyBookingsPageComponent implements OnInit {
   }
 
   private groupBookings(bookings: BookingWithRoomInfo[]): void {
-    const now = new Date();
+    const nowString = getCurrentNaiveDateTimeString();
     const upcoming: BookingWithRoomInfo[] = [];
     const past: BookingWithRoomInfo[] = [];
 
     bookings.forEach(booking => {
-      const endTime = new Date(booking.end_time);
-      if (endTime >= now) {
+      // Pure string comparison is timezone-safe and correct
+      // If end_time is greater than current time string, booking is still active/upcoming
+      if (booking.end_time > nowString) {
         upcoming.push(booking);
       } else {
         past.push(booking);
@@ -123,7 +125,7 @@ export class MyBookingsPageComponent implements OnInit {
       mode: FormMode.RESCHEDULE,
       roomId: booking.room_id,
       data: {
-        date: formatToYYYYMMDD(new Date(booking.start_time)),
+        date: booking.start_time.split(' ')[0], // Extract YYYY-MM-DD from "YYYY-MM-DD HH:mm:ss"
         startTime: formatToHHMM(booking.start_time),
         endTime: formatToHHMM(booking.end_time),
         title: booking.title,
@@ -175,6 +177,21 @@ export class MyBookingsPageComponent implements OnInit {
   }
 
   /**
+   * Converts a timezone-naive datetime string to ICS UTC format without Date object conversion.
+   * Input: "2025-11-13 14:30:00" → Output: "20251113T143000Z"
+   *
+   * CRITICAL: This uses pure string manipulation to avoid timezone conversion bugs.
+   * The 'Z' suffix indicates UTC, but we're NOT converting the time - we're treating
+   * the naive datetime as if it were already UTC for calendar compatibility.
+   */
+  private convertToICSFormat(naiveDatetime: string): string {
+    // Remove all non-digit characters: "2025-11-13 14:30:00" → "20251113143000"
+    const digitsOnly = naiveDatetime.replace(/\D/g, '');
+    // Insert 'T' after date part: "20251113143000" → "20251113T143000Z"
+    return digitsOnly.substring(0, 8) + 'T' + digitsOnly.substring(8) + 'Z';
+  }
+
+  /**
    * Erstellt eine ICS-Datei und startet den Download
    */
   onDownloadICS(booking: BookingWithRoomInfo): void {
@@ -186,7 +203,7 @@ export class MyBookingsPageComponent implements OnInit {
           start: new Date(booking.start_time),
           end: new Date(booking.end_time),
           timezone: 'Europe/Berlin',   // oder dynamisch auswählbar
-          filename: `booking_${booking.id}.ics`
+          filename: `${booking.title}.ics`
         });
   }
 
