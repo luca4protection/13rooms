@@ -66,6 +66,7 @@ services:
     - ./api/env                    # gibt MYSQL_* im Container frei
     environment:                  # mappe auf die erwarteten DB_* Namen
       NODE_ENV: development
+      TZ: 'Europe/Berlin'
     healthcheck:
       test:
         [
