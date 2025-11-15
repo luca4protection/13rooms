@@ -26,5 +26,3 @@ Thumbs.db
 #Angular
 .angular
 
-# private SQL initialization scripts
-db/init/99_users.sql
