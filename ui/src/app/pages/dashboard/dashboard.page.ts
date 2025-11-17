@@ -160,10 +160,12 @@ export class DashboardPageComponent implements OnInit {
     const hour = new Date().getHours();
     let greeting = 'Guten Tag';
 
-    if (hour < 12) {
+    if (hour < 5) {
+      greeting = 'Gute Nacht';
+    } else if (hour < 12) {
       greeting = 'Guten Morgen';
     } else if (hour < 18) {
-      greeting = 'Guten Nachmittag';
+      greeting = 'Guten Tag';
     } else {
       greeting = 'Guten Abend';
     }
