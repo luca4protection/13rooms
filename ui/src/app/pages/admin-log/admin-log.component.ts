@@ -228,7 +228,7 @@ export class AdminLogComponent implements OnInit {
       'ID',
       'Zeitstempel',
       'Benutzer E-Mail',
-      'Benutzer Name',
+      'Vorname Nachname',
       'Aktion',
       'Entitätstyp',
       'Entitäts-ID',
