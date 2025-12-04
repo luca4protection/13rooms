@@ -4,6 +4,8 @@ RUN apk add --no-cache wget
 
 WORKDIR /app
 
+ENV NODE_ENV=docker
+
 COPY package.json package-lock.json ./
 
 RUN npm install --verbose

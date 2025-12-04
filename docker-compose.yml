@@ -67,6 +67,7 @@ services:
     environment:                  # mappe auf die erwarteten DB_* Namen
       NODE_ENV: development
       TZ: 'Europe/Berlin'
+      RUNNING_IN_DOCKER: "true"
     healthcheck:
       test:
         [

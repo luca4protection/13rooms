@@ -11,12 +11,22 @@ import logsRoutes from './routes/logs.routes';
 
 // Load .env file only if not running in a Docker environment
 // In Docker, environment variables are injected via docker-compose.yml
-if (process.env.NODE_ENV !== 'docker') {
+if (!process.env.RUNNING_IN_DOCKER) {
   dotenv.config();
 }
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+const allowedOrigins = process.env.NODE_ENV === 'production'
+  ? (process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : [])
+  : [
+    'http://localhost',
+    'http://localhost:80',
+    'http://localhost:3000',
+    'http://localhost:4200',
+    'http://localhost:8080'
+  ];
 
 // Security: Helmet middleware for security headers
 app.use(helmet({
@@ -32,10 +42,13 @@ app.use(helmet({
 }));
 
 // CORS configuration
-const corsOptions = {
-  origin: process.env.NODE_ENV === 'production'
-    ? process.env.FRONTEND_URL // In production, we only trust one URL
-    : ['http://localhost:4200', 'http://localhost:8080'], // Allow both for dev flexibility
+const corsOptions: cors.CorsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
   optionsSuccessStatus: 200
 };
 app.use(cors(corsOptions));
